@@ -4,6 +4,9 @@ import type { Toilet, ToiletFilter } from '../types/toilet';
 import { hasAnyFilter } from '../services/toiletLogic';
 import Chip from './Chip';
 import ToiletCard from './ToiletCard';
+import LoadingView from './LoadingView';
+import ErrorView from './ErrorView';
+import EmptyView from './EmptyView';
 
 interface Props {
   title: string;
@@ -125,14 +128,11 @@ export default function ToiletListPanel(props: Props) {
 
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
         {loading && toilets.length === 0 ? (
-          <Text style={styles.state}>주변 화장실을 찾는 중이에요…</Text>
+          <LoadingView message="주변 화장실을 찾는 중이에요…" />
         ) : error && toilets.length === 0 ? (
-          <View style={styles.stateBox}>
-            <Text style={[styles.state, { color: colors.danger }]}>{error}</Text>
-            <Chip label="다시 시도" onPress={props.onRetry} />
-          </View>
+          <ErrorView message={error} onRetry={props.onRetry} />
         ) : toilets.length === 0 ? (
-          <Text style={styles.state}>{props.emptyMessage}</Text>
+          <EmptyView message={props.emptyMessage} />
         ) : (
           toilets.map((toilet, index) => (
             <ToiletCard
@@ -205,8 +205,6 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 13, color: colors.orange, lineHeight: 19 },
   list: { flex: 1, marginTop: spacing.sm },
   listContent: { paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  state: { padding: spacing.xl, fontSize: 14, color: colors.subText, textAlign: 'center' },
-  stateBox: { alignItems: 'center', gap: spacing.md },
   footer: {
     padding: spacing.lg,
     fontSize: 12,

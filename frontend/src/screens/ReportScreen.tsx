@@ -5,6 +5,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import ChoiceGroup from '../components/ChoiceGroup';
 import StatusBadge from '../components/StatusBadge';
+import LoadingView from '../components/LoadingView';
+import ErrorView from '../components/ErrorView';
+import EmptyView from '../components/EmptyView';
 import { useNearbyToilets } from '../hooks/useNearbyToilets';
 import { navigate, routeWith } from '../navigation/routes';
 import { fetchToiletDetail, postReport } from '../services/api';
@@ -66,17 +69,18 @@ function PickToilet() {
         <Text style={styles.title}>어떤 화장실을 제보할까요?</Text>
         <Text style={styles.lead}>가까운 순서예요. 지도나 목록에서 화장실을 고르고 ‘제보하기’를 눌러도 됩니다.</Text>
 
-        {loading && sorted.length === 0 ? (
-          <Text style={styles.state}>주변 화장실을 찾는 중이에요…</Text>
-        ) : error && sorted.length === 0 ? (
-          <View style={styles.stateBox}>
-            <Text style={[styles.state, { color: colors.danger }]}>{error}</Text>
-            <Pressable onPress={() => void retry()} accessibilityRole="button" style={styles.secondaryBtn}>
-              <Text style={styles.secondaryBtnText}>다시 시도</Text>
-            </Pressable>
-          </View>
+        {loading ? (
+          <LoadingView message="주변 화장실을 찾는 중이에요…" />
+        ) : error ? (
+          <ErrorView
+            message={error}
+            onRetry={retry}
+          />
         ) : sorted.length === 0 ? (
-          <Text style={styles.state}>주변에 제보할 수 있는 화장실이 없어요.</Text>
+          <EmptyView
+            message="주변에 제보할 수 있는 화장실이 없어요."
+            description="위치 권한을 확인하거나 지도를 이동해 보세요."
+          />
         ) : (
           <View style={styles.pickList}>
             {sorted.map((t) => (
@@ -134,18 +138,16 @@ function ReportForm({ toiletId }: { toiletId: string }) {
   const [doneAt, setDoneAt] = useState<string | null>(null);
 
   if (!toilet) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.state}>
-          {lookupFailed ? '화장실 정보를 찾을 수 없어요.' : '화장실 정보를 불러오는 중이에요…'}
-        </Text>
-        {lookupFailed ? (
-          <Pressable onPress={() => navigate('/report')} accessibilityRole="button" style={styles.secondaryBtn}>
-            <Text style={styles.secondaryBtnText}>다른 화장실 고르기</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    );
+    if (lookupFailed) {
+      return (
+        <ErrorView
+          message="화장실 정보를 찾을 수 없어요."
+          onRetry={() => navigate('/report')}
+          retryLabel="다른 화장실 고르기"
+        />
+      );
+    }
+    return <LoadingView message="화장실 정보를 불러오는 중이에요…" />;
   }
 
   const canSubmit = status !== null && !submitting;
