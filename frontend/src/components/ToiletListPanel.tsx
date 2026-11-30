@@ -4,9 +4,7 @@ import type { Toilet, ToiletFilter } from '../types/toilet';
 import { hasAnyFilter } from '../services/toiletLogic';
 import Chip from './Chip';
 import ToiletCard from './ToiletCard';
-import LoadingView from './LoadingView';
-import ErrorView from './ErrorView';
-import EmptyView from './EmptyView';
+import StateView from './StateView';
 
 interface Props {
   title: string;
@@ -127,12 +125,12 @@ export default function ToiletListPanel(props: Props) {
       ) : null}
 
       <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
-        {loading && toilets.length === 0 ? (
-          <LoadingView message="주변 화장실을 찾는 중이에요…" />
-        ) : error && toilets.length === 0 ? (
-          <ErrorView message={error} onRetry={props.onRetry} />
-        ) : toilets.length === 0 ? (
-          <EmptyView message={props.emptyMessage} />
+        {toilets.length === 0 ? (
+          <StateView
+            state={loading ? 'loading' : error ? 'error' : 'empty'}
+            message={loading ? '주변 화장실을 찾는 중이에요…' : error || props.emptyMessage}
+            onRetry={error ? props.onRetry : undefined}
+          />
         ) : (
           toilets.map((toilet, index) => (
             <ToiletCard

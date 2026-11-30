@@ -5,9 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import ChoiceGroup from '../components/ChoiceGroup';
 import StatusBadge from '../components/StatusBadge';
-import LoadingView from '../components/LoadingView';
-import ErrorView from '../components/ErrorView';
-import EmptyView from '../components/EmptyView';
+import StateView from '../components/StateView';
 import { useNearbyToilets } from '../hooks/useNearbyToilets';
 import { navigate, routeWith } from '../navigation/routes';
 import { fetchToiletDetail, postReport } from '../services/api';
@@ -140,14 +138,15 @@ function ReportForm({ toiletId }: { toiletId: string }) {
   if (!toilet) {
     if (lookupFailed) {
       return (
-        <ErrorView
+        <StateView
+          state="error"
           message="화장실 정보를 찾을 수 없어요."
           onRetry={() => navigate('/report')}
           retryLabel="다른 화장실 고르기"
         />
       );
     }
-    return <LoadingView message="화장실 정보를 불러오는 중이에요…" />;
+    return <StateView state="loading" message="화장실 정보를 불러오는 중이에요…" />;
   }
 
   const canSubmit = status !== null && !submitting;
