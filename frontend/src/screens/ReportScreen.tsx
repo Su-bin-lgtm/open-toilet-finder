@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import ChoiceGroup from '../components/ChoiceGroup';
 import StatusBadge from '../components/StatusBadge';
 import StateView from '../components/StateView';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useNearbyToilets } from '../hooks/useNearbyToilets';
 import { navigate, routeWith } from '../navigation/routes';
 import { fetchToiletDetail, postReport } from '../services/api';
@@ -109,6 +110,7 @@ function PickToilet() {
 // ───────── 2단계: 제보 입력과 전송 ─────────
 function ReportForm({ toiletId }: { toiletId: string }) {
   const { getToilet, loading, upsertToilet } = useNearbyToilets();
+  const online = useOnlineStatus();
   const fromList = getToilet(toiletId);
   const [fetched, setFetched] = useState<Toilet | null>(null);
   const [lookupFailed, setLookupFailed] = useState(false);
@@ -139,14 +141,14 @@ function ReportForm({ toiletId }: { toiletId: string }) {
     if (lookupFailed) {
       return (
         <StateView
-          state="error"
+          kind="error"
           message="화장실 정보를 찾을 수 없어요."
           onRetry={() => navigate('/report')}
           retryLabel="다른 화장실 고르기"
         />
       );
     }
-    return <StateView state="loading" message="화장실 정보를 불러오는 중이에요…" />;
+    return <StateView kind="loading" message="화장실 정보를 불러오는 중이에요…" />;
   }
 
   const canSubmit = status !== null && !submitting;

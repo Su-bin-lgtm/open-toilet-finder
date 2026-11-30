@@ -3,8 +3,8 @@ import { colors, radius, spacing } from '../theme';
 import type { Toilet, ToiletFilter } from '../types/toilet';
 import { hasAnyFilter } from '../services/toiletLogic';
 import Chip from './Chip';
+import StateView, { type StateAction } from './StateView';
 import ToiletCard from './ToiletCard';
-import StateView from './StateView';
 
 interface Props {
   title: string;
@@ -22,8 +22,10 @@ interface Props {
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-  notice?: string;
-  emptyMessage: string;
+  /** 위치 권한 거부 등 목록 위에 띄우는 안내 (UI-10) */
+  notice?: { message: string; action?: StateAction };
+  /** 결과가 없을 때의 안내 (UI-10 검색 결과 없음) */
+  empty: { title: string; message?: string; actions?: StateAction[] };
 }
 
 /** 왼쪽 패널: 검색, 현재 위치로 찾기, 필터, 목록 */
@@ -71,7 +73,20 @@ export default function ToiletListPanel(props: Props) {
             {props.locating ? '위치를 찾는 중…' : '◎ 현재 위치로 찾기'}
           </Text>
         </Pressable>
-        {props.notice ? <Text style={styles.notice}>{props.notice}</Text> : null}
+        {props.notice ? (
+          <View style={styles.noticeContainer}>
+            <Text style={styles.noticeText}>{props.notice.message}</Text>
+            {props.notice.action ? (
+              <Pressable
+                onPress={props.notice.action.onPress}
+                accessibilityRole="button"
+                style={styles.noticeAction}
+              >
+                <Text style={styles.noticeActionText}>{props.notice.action.label}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
 
         <View style={styles.chips}>
           <Chip
@@ -128,7 +143,15 @@ export default function ToiletListPanel(props: Props) {
         {toilets.length === 0 ? (
           <StateView
             state={loading ? 'loading' : error ? 'error' : 'empty'}
-            message={loading ? '주변 화장실을 찾는 중이에요…' : error || props.emptyMessage}
+            title={loading ? undefined : props.empty.title}
+            message={
+              loading
+                ? '주변 화장실을 찾는 중이에요…'
+                : error
+                ? error
+                : props.empty.message ?? props.empty.title
+            }
+            actions={loading ? undefined : props.empty.actions}
             onRetry={error ? props.onRetry : undefined}
           />
         ) : (
@@ -179,7 +202,24 @@ const styles = StyleSheet.create({
   },
   locateBusy: { opacity: 0.6 },
   locateText: { fontSize: 14, fontWeight: '600', color: colors.text },
-  notice: { fontSize: 12, color: colors.orange, lineHeight: 18 },
+  noticeContainer: {
+    marginHorizontal: spacing.md,
+    marginTop: spacing.sm,
+    padding: spacing.md,
+    gap: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.orangeSoft,
+  },
+  noticeText: { fontSize: 13, color: colors.orange, lineHeight: 19 },
+  noticeAction: {
+    marginTop: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    alignSelf: 'flex-start',
+    borderRadius: radius.xs,
+    backgroundColor: colors.orange,
+  },
+  noticeActionText: { fontSize: 12, fontWeight: '600', color: colors.surface },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   countRow: {
     flexDirection: 'row',
