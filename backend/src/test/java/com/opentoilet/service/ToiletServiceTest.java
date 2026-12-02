@@ -18,6 +18,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 
 // ToiletService 핵심 비즈니스 로직 단위 테스트
@@ -128,6 +129,72 @@ class ToiletServiceTest {
         // Then: 장애인 화장실만 1건 조회되어야 함
         assertEquals(1, results.size());
         assertEquals("장애인 전용 구비 화장실", results.get(0).getName());
+    }
+
+    @Test
+    @DisplayName("주소에 지역명이 일치하면 시설명에만 같은 단어가 있는 타 지역 결과를 제외한다")
+    void searchPrefersAddressMatchesForRegionKeywords() {
+        Toilet asan = Toilet.builder()
+                .id(10L).name("중앙 공중화장실").address("충청남도 아산시 온천동")
+                .sourceType(SourceType.PUBLIC_DATA).build();
+        given(toiletRepository.searchByAddressKeyword(eq("아산"))).willReturn(List.of(asan));
+
+        List<ToiletSummaryResponse> results = toiletService.searchToilets("아산", null, null);
+
+        assertEquals(1, results.size());
+        assertEquals("충청남도 아산시 온천동", results.get(0).getAddress());
+        org.mockito.BDDMockito.then(toiletRepository).should(org.mockito.Mockito.never())
+                .searchByKeyword(org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    @DisplayName("시설명 검색어는 주소 일치가 없을 때 기존 검색을 유지한다")
+    void searchFallsBackToFacilityNameWhenAddressDoesNotMatch() {
+        Toilet named = Toilet.builder()
+                .id(11L).name("문화회관 화장실").address("경기도 평택시")
+                .sourceType(SourceType.PUBLIC_DATA).build();
+        given(toiletRepository.searchByAddressKeyword(eq("문화회관"))).willReturn(List.of());
+        given(toiletRepository.searchByKeyword(eq("문화회관"))).willReturn(List.of(named));
+
+        List<ToiletSummaryResponse> results = toiletService.searchToilets("문화회관", null, null);
+
+        assertEquals(1, results.size());
+        assertEquals("문화회관 화장실", results.get(0).getName());
+    }
+
+    @Test
+    @DisplayName("지역 별칭은 주소 일치가 없으면 타 지역 시설명으로 검색하지 않는다")
+    void regionAliasDoesNotFallBackToFacilityName() {
+        given(toiletRepository.searchByAddressKeyword(eq("아산"))).willReturn(List.of());
+
+        List<ToiletSummaryResponse> results = toiletService.searchToilets("아산", null, null);
+
+        assertTrue(results.isEmpty());
+        org.mockito.BDDMockito.then(toiletRepository).should(org.mockito.Mockito.never())
+                .searchByKeyword(org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    @DisplayName("요청된 지역 별칭 네 곳은 주소 검색 결과만 반환한다")
+    void requestedCityAliasesUseAddressOnlySearch() {
+        List<String> regions = List.of("아산", "천안", "평택", "부산");
+        List<String> addresses = List.of(
+                "충청남도 아산시 온천동", "충청남도 천안시 동남구", "경기도 평택시 비전동", "부산광역시 해운대구"
+        );
+        for (int index = 0; index < regions.size(); index++) {
+            String region = regions.get(index);
+            String address = addresses.get(index);
+            Toilet toilet = Toilet.builder().id((long) index + 20).name("공중화장실")
+                    .address(address).sourceType(SourceType.PUBLIC_DATA).build();
+            given(toiletRepository.searchByAddressKeyword(eq(region))).willReturn(List.of(toilet));
+
+            List<ToiletSummaryResponse> results = toiletService.searchToilets(region, null, null);
+
+            assertEquals(1, results.size(), region);
+            assertTrue(results.get(0).getAddress().contains(region), region);
+        }
+        org.mockito.BDDMockito.then(toiletRepository).should(org.mockito.Mockito.never())
+                .searchByKeyword(org.mockito.ArgumentMatchers.anyString());
     }
 }
 

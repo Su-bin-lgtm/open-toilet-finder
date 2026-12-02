@@ -244,6 +244,11 @@ body { background: #f7f9fc; color: var(--ink); }
 .toilet-options { max-height: 170px; overflow: auto; margin-top: 8px; border: 1px solid var(--line); border-radius: 7px; }
 .toilet-option { width: 100%; display: grid; gap: 4px; padding: 9px 11px; border: 0; border-bottom: 1px solid #edf0f4; color: #354b65; background: white; text-align: left; }
 .toilet-option.selected { background: #f3f7ff; }.toilet-option strong { font-size: 11px; }.toilet-option span { color: #7b8899; font-size: 10px; }
+.report-nearby-button { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 0 11px; border-radius: 7px; }
+.report-nearby-button:disabled { cursor: wait; opacity: .65; }
+.nearby-toilet-options { max-height: 220px; }
+.toilet-option small { color: #63758b; font-size: 10px; }
+.report-my-reports-link { display: inline-flex; width: fit-content; margin-top: 7px; color: #245fba; font-size: 11px; font-weight: 700; text-decoration: underline; }
 .category-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .category-option { min-height: 92px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 12px; border: 1px solid #dfe5ed; border-radius: 8px; color: #43566d; background: #fff; text-align: left; cursor: pointer; }
 .category-option.selected { border-color: var(--blue); background: #f5f8ff; box-shadow: 0 0 0 1px var(--blue) inset; }
@@ -597,6 +602,93 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .submit-report { width: 100%; }
 }
 
+/* develop/frontend nearby screen: 380px list + map + 400px detail hierarchy. */
+.nearby-layout {
+  grid-template-columns: 380px minmax(360px, 1fr) 400px;
+  background: #f3f4f6;
+}
+.nearby-sidebar { padding: 24px 24px 0; }
+.sidebar-heading { margin-bottom: 20px; }
+.sidebar-heading h1 { font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+.tiny-counter { border-radius: 8px; font-size: 13px; }
+.area-search { height: 46px; border-radius: 7px; box-shadow: none; }
+.area-search input { font-size: 14px; }
+.area-search button { min-width: 62px; height: 36px; border-radius: 6px; font-size: 13px; }
+.location-action { height: 42px; border-radius: 6px; background: #f8fafc; font-size: 13px; }
+.filter-line { margin-top: 17px; font-size: 13px; }
+.filter-chips { gap: 8px; padding-bottom: 14px; }
+.filter-chips button { min-height: 34px; padding-inline: 12px; border-radius: 6px; font-size: 12px; }
+.nearby-list { margin-inline: -24px; }
+.nearby-item { padding: 15px 20px 14px 24px; }
+.nearby-item-top { font-size: 12px; }
+.nearby-item-top small { font-size: 11px; }
+.nearby-item-main { gap: 14px; margin-top: 9px; }
+.nearby-item-main strong { font-size: 15px; }
+.nearby-item-copy { min-width: 0; flex: 1; display: grid; gap: 5px; }
+.nearby-item-main > .toilet-thumb { position: relative; display: flex; flex: 0 0 auto; }
+.toilet-number { position: absolute; top: 4px; left: 4px; min-width: 20px; height: 20px; display: grid; place-items: center; padding-inline: 4px; border-radius: 4px; color: #fff; background: var(--blue); font-size: 11px; font-style: normal; font-weight: 800; }
+.nearby-address, .nearby-time { font-size: 12px; }
+.toilet-thumb { width: 72px; height: 58px; border-radius: 8px; }
+.toilet-thumb small { font-size: 9px; }
+.sidebar-foot { padding-block: 14px; font-size: 11px; }
+.map-topbar { height: 54px; }
+.toilet-detail-panel { min-width: 0; }
+.panel-photo { height: 190px; }
+.panel-content { padding: 20px 22px 24px; }
+.panel-content h2 { font-size: 22px; }
+.panel-section h3 { font-size: 14px; }
+.panel-row, .panel-row strong { font-size: 12px; }
+.facility-chips span { font-size: 11px; }
+
+/* The reference report flow uses one focused form card and large selectable choices. */
+.report-work-grid { display: grid; grid-template-columns: minmax(0, 640px); justify-content: center; gap: 16px; }
+.work-page:has(.report-work-grid) { width: min(100% - 40px, 760px); }
+.work-page:has(.report-work-grid) .work-title { padding: 0; margin: 22px auto 24px; border: 0; text-align: center; }
+.work-page:has(.report-work-grid) .breadcrumb { width: min(100%, 640px); margin-inline: auto; }
+.work-page:has(.report-work-grid) .work-title h1 { font-size: 28px; }
+.work-page:has(.report-work-grid) .work-title p { font-size: 14px; }
+.report-work-grid .form-card { padding: 28px; border-radius: 12px; box-shadow: none; }
+.report-work-grid .form-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; padding-bottom: 22px; margin-bottom: 20px; }
+.report-work-grid .form-section > .field-label { grid-column: 1; grid-row: auto; margin: 0; font-size: 16px; font-weight: 700; }
+.report-work-grid .form-section > * { grid-column: 1 !important; grid-row: auto !important; }
+.report-work-grid .form-section > .field-help, .report-work-grid .form-section > .field-error,
+.report-work-grid .form-section > .required-observation { margin-top: 0; }
+.report-work-grid .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.report-work-grid .category-option { min-height: 68px; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; row-gap: 4px; padding: 11px 14px; border-radius: 8px; }
+.report-work-grid .category-option > span { width: 20px; height: 20px; }
+.report-work-grid .category-option > span svg { width: 19px; height: 19px; }
+.report-work-grid .category-option strong { font-size: 14px; }
+.report-work-grid .category-option small { grid-column: 2; font-size: 11px; }
+.report-work-grid .select-toilet-row > input, .report-work-grid .form-section textarea { font-size: 14px; }
+.report-work-grid .report-help-card { padding: 20px 24px; }
+.report-work-grid .privacy-note-left { margin: 0 0 18px; padding: 14px; border: 0; border-radius: 8px; background: #f8fafc; font-size: 12px; }
+.report-work-grid .submit-row { gap: 16px; font-size: 12px; }
+.report-work-grid .submit-report { width: 190px; }
+
+@media (max-width: 1180px) and (min-width: 721px) {
+  .nearby-layout { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr); }
+  .nearby-sidebar { padding-inline: 22px; }
+  .nearby-list { margin-inline: -22px; }
+  .report-work-grid { grid-template-columns: minmax(0, 640px); }
+}
+@media (max-width: 720px) {
+  .nearby-layout { display: flex; flex-direction: column; }
+  .nearby-sidebar { order: 0; padding-inline: 16px; }
+  .nearby-list { margin-inline: -16px; }
+  .map-column { order: -1; }
+  .report-work-grid { grid-template-columns: minmax(0, 1fr); }
+  .work-page:has(.report-work-grid) { width: calc(100% - 30px); }
+  .work-page:has(.report-work-grid) .work-title { margin-top: 18px; }
+  .work-page:has(.report-work-grid) .work-title h1 { font-size: 23px; }
+  .report-work-grid .form-card { padding: 20px 16px; }
+  .report-work-grid .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-work-grid .category-option { min-height: 76px; padding-inline: 10px; }
+  .report-work-grid .category-option strong { font-size: 12px; }
+  .report-work-grid .category-option small { font-size: 10px; }
+  .report-work-grid .submit-row { align-items: stretch; flex-direction: column; }
+  .report-work-grid .submit-report { width: 100%; }
+}
+
 /* User report alignment corrections: keep the selected category and privacy note on the form grid. */
 .category-option {
   min-height: 76px;
@@ -685,7 +777,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .naver-map-host { position: relative; min-height: 0; flex: 1; overflow: hidden; background: #edf2f7; }
 .naver-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #60768f; background: #f2f6fb; font-size: 12px; }
-.naver-map-status { position: absolute; z-index: 2; top: 12px; left: 12px; max-width: min(420px, calc(100% - 24px)); padding: 9px 12px; border: 1px solid #dce5ee; border-radius: 8px; color: #53677c; background: #fffffff2; box-shadow: 0 2px 8px #263a2818; font-size: 11px; line-height: 1.5; }
+.map-center-search { position: absolute; z-index: 4; top: 14px; left: 50%; transform: translateX(-50%); min-height: 38px; padding: 0 15px; border: 1px solid #d7e2f0; border-radius: 20px; color: #245fae; background: #fff; box-shadow: 0 3px 12px #263b5524; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.map-center-search:disabled { cursor: wait; opacity: .72; }
+.naver-map-status { position: absolute; z-index: 2; top: 60px; left: 12px; right: 12px; width: fit-content; max-width: min(420px, calc(100% - 24px)); margin-inline: auto; padding: 9px 12px; border: 1px solid #dce5ee; border-radius: 8px; color: #53677c; background: #fffffff2; box-shadow: 0 2px 8px #263a2818; font-size: 11px; line-height: 1.5; text-align: center; overflow-wrap: anywhere; }
 .naver-toilet-info { display: flex; max-width: 230px; flex-direction: column; gap: 4px; padding: 8px 10px; color: #26384b; font: inherit; }
 .naver-toilet-info strong { font-size: 13px; }
 .naver-toilet-info span { color: #617286; font-size: 11px; line-height: 1.4; }
@@ -707,9 +801,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .legend-dot.is-open { background: #16865b; }
 .legend-dot.is-closed { background: #758397; }
 .legend-dot.is-unknown { background: #a7b0ba; }
+.panel-photo-empty-content { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; text-align: center; }
+.panel-photo-empty-content .photo-pin { position: static; display: grid; place-items: center; color: #3476cf; line-height: 1; }
+.panel-photo-empty-content > span:nth-child(2) { margin: 0; color: #607990; line-height: 1.5; }
 .naver-current-dot { width: 19px; height: 19px; display: block; border: 3px solid #fff; border-radius: 50%; background: #2d78e8; box-shadow: 0 1px 5px #163b6d66, 0 0 0 7px #347be333; }
 .map-load-error { position: absolute; z-index: 3; right: 12px; bottom: 12px; left: 12px; padding: 10px 12px; border: 1px solid #f0d8d2; border-radius: 8px; color: #8d4a40; background: #fff8f6; font-size: 10px; line-height: 1.5; }
 @media (max-width: 720px) {
+  .naver-map-status { top: 58px; left: 8px; right: 8px; width: auto; max-width: none; margin: 0; padding: 8px 10px; }
   .naver-map-legend { right: 10px; bottom: 10px; left: 10px; justify-content: center; flex-wrap: wrap; gap: 8px 10px; max-width: none; padding: 8px; }
   .naver-map-legend small { padding-left: 0; border-left: 0; }
   .report-image-actions { align-items: stretch; flex-direction: column; }

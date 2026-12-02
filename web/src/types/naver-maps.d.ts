@@ -21,6 +21,7 @@ interface NaverMapInstance {
   autoResize(): void
   destroy(): void
   fitBounds(bounds: NaverLatLngBounds, options?: { top?: number; right?: number; bottom?: number; left?: number; maxZoom?: number }): void
+  getCenter(): NaverLatLng
   panTo(position: NaverLatLng): void
   setCenter(position: NaverLatLng): void
   setZoom(zoom: number, effect?: boolean): void

@@ -176,4 +176,19 @@ public class Toilet {
         if (doorLockCode != null) this.doorLockCode = doorLockCode.trim();
         this.updatedAt = LocalDateTime.now();
     }
+
+    // 좌표가 비어 있는 경우에만 유효한 위도·경도를 보강한다. (기존 좌표 덮어쓰기 방지)
+    public boolean fillMissingCoordinates(Double latitude, Double longitude) {
+        if (this.latitude != null && this.longitude != null) {
+            return false;
+        }
+        if (latitude == null || longitude == null
+                || !Double.isFinite(latitude) || !Double.isFinite(longitude)) {
+            return false;
+        }
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.updatedAt = LocalDateTime.now();
+        return true;
+    }
 }

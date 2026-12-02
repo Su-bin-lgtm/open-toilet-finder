@@ -27,6 +27,7 @@ export interface ToiletSummary {
   hasDisabledToilet: boolean | null
   hasDiaperTable: boolean | null
   hasTissue: boolean | null
+  isUnisex?: boolean | null
   hygieneStatus: HygieneStatus | null
 }
 

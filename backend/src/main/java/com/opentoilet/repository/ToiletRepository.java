@@ -37,5 +37,18 @@ public interface ToiletRepository extends JpaRepository<Toilet, Long> {
             "LOWER(COALESCE(t.facilityType, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))")
     List<Toilet> searchByKeyword(@Param("keyword") String keyword);
 
+    // 지역명/주소 검색은 시설명이나 시설 분류에 우연히 포함된 타 지역 결과를 섞지 않는다.
+    @Query("SELECT t FROM Toilet t WHERE " +
+            "LOWER(t.address) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            "LOWER(COALESCE(t.lotAddress, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))")
+    List<Toilet> searchByAddressKeyword(@Param("keyword") String keyword);
+
     boolean existsByNameAndAddressAndLatitudeAndLongitude(String name, String address, Double latitude, Double longitude);
+
+    // 좌표가 누락된 화장실을 ID 오름차순으로 소량 배치 조회 (재개 가능 커서)
+    @Query("SELECT t FROM Toilet t WHERE (t.latitude IS NULL OR t.longitude IS NULL) AND t.id > :afterId ORDER BY t.id ASC")
+    List<Toilet> findMissingCoordinatesAfterId(@Param("afterId") Long afterId, org.springframework.data.domain.Pageable pageable);
+
+    @Query("SELECT COUNT(t) FROM Toilet t WHERE t.latitude IS NULL OR t.longitude IS NULL")
+    long countMissingCoordinates();
 }

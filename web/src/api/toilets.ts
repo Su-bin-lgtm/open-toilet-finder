@@ -15,7 +15,7 @@ export function findNearbyToilets(coordinates: Coordinates): Promise<ToiletSumma
   const query = new URLSearchParams({
     lat: String(coordinates.latitude),
     lng: String(coordinates.longitude),
-    radiusMeter: '500',
+    radiusMeter: '1000',
   })
   return requestData<ToiletSummary[]>(`/toilets/nearby?${query.toString()}`)
 }

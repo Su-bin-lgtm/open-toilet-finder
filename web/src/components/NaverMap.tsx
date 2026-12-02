@@ -10,6 +10,8 @@ interface NaverMapProps {
   selectedId: number | null
   currentLocation: Coordinates | null
   onSelect: (id: number) => void
+  onSearchHere: (center: Coordinates) => void
+  searching?: boolean
   onError: (message: string) => void
 }
 
@@ -23,8 +25,11 @@ function parseCoordinate(value: unknown): number | null {
 function getCoordinates(latitudeValue: unknown, longitudeValue: unknown): Coordinates | null {
   const latitude = parseCoordinate(latitudeValue)
   const longitude = parseCoordinate(longitudeValue)
+  // 이 서비스는 국내 시설만 다룬다. (0, 0), 0 좌표, 축이 뒤바뀐 값,
+  // 국내 범위를 벗어난 원천 좌표가 fitBounds를 망가뜨려 국내 마커를
+  // 화면 밖으로 밀어내지 않도록 지도에 넣기 전에 걸러낸다.
   if (latitude === null || longitude === null
-    || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null
+    || latitude < 33 || latitude > 39.7 || longitude < 124 || longitude > 132) return null
   return { latitude, longitude }
 }
 
@@ -57,11 +62,12 @@ export function hasNaverMapClientId() {
   return NAVER_MAP_CLIENT_ID.length > 0
 }
 
-export function NaverMap({ toilets, selectedId, currentLocation, onSelect, onError }: NaverMapProps) {
+export function NaverMap({ toilets, selectedId, currentLocation, onSelect, onSearchHere, searching = false, onError }: NaverMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<NaverMapInstance | null>(null)
   const mapsRef = useRef<NaverMapsNamespace | null>(null)
   const onSelectRef = useRef(onSelect)
+  const onSearchHereRef = useRef(onSearchHere)
   const onErrorRef = useRef(onError)
   const markerRefs = useRef<Map<number, NaverMarkerInstance>>(new Map())
   const overflowSelectedMarkerRef = useRef<NaverMarkerInstance | null>(null)
@@ -73,6 +79,7 @@ export function NaverMap({ toilets, selectedId, currentLocation, onSelect, onErr
   const [hasRenderedTiles, setHasRenderedTiles] = useState(false)
 
   useEffect(() => { onSelectRef.current = onSelect }, [onSelect])
+  useEffect(() => { onSearchHereRef.current = onSearchHere }, [onSearchHere])
   useEffect(() => { onErrorRef.current = onError }, [onError])
 
   useEffect(() => {
@@ -389,21 +396,48 @@ export function NaverMap({ toilets, selectedId, currentLocation, onSelect, onErr
 
   const locatedCount = toilets.filter((toilet) => getCoordinates(toilet.latitude, toilet.longitude) !== null).length
   const selectedToilet = selectedId === null ? null : toilets.find((toilet) => toilet.id === selectedId) ?? null
-  const selectedHasCoordinates = selectedToilet !== null && getCoordinates(selectedToilet.latitude, selectedToilet.longitude) !== null
+  const selectedCoordinateQuality = selectedToilet ? coordinateQuality(selectedToilet) : null
+  const missingCoordinateCount = toilets.filter((toilet) => coordinateQuality(toilet) === 'missing').length
+  const invalidCoordinateCount = toilets.filter((toilet) => coordinateQuality(toilet) === 'invalid').length
+  let statusMessage: string | null = null
+  if (hasRenderedTiles) {
+    if (selectedToilet && selectedCoordinateQuality !== 'valid') {
+      statusMessage = selectedCoordinateQuality === 'invalid'
+        ? '선택한 화장실의 좌표가 유효한 국내 위도·경도 범위가 아니어서 지도 이동이 불가능합니다. 검색 목록에서 주소를 확인해 주세요.'
+        : '선택한 화장실은 좌표 정보가 없어 지도 이동이 불가능합니다. 검색 목록에서 주소를 확인해 주세요.'
+    } else if (toilets.length > 0 && locatedCount === 0) {
+      statusMessage = invalidCoordinateCount > 0 && missingCoordinateCount === 0
+        ? '검색 결과의 좌표가 유효한 국내 위도·경도 범위에 없어 마커를 표시할 수 없습니다. 주소는 목록에서 확인할 수 있습니다.'
+        : invalidCoordinateCount > 0
+          ? `좌표가 없는 시설 ${missingCoordinateCount}곳과 유효하지 않은 좌표 ${invalidCoordinateCount}곳은 지도에 표시하지 않습니다. 검색 목록은 계속 이용할 수 있습니다.`
+          : '좌표가 있는 화장실이 없어 지도 마커를 표시할 수 없습니다. 검색 목록은 계속 이용할 수 있습니다.'
+    } else if (locatedCount > MAX_MAP_MARKERS) {
+      statusMessage = `좌표가 있는 ${locatedCount}곳 중 ${MAX_MAP_MARKERS}곳의 마커를 표시합니다. 목록에서 선택한 화장실은 별도로 표시됩니다.`
+    }
+  }
 
   const hasAvailabilityState = toilets.some((toilet) => toilet.isOpenNow !== null)
   return <div className="naver-map-host" role="region" aria-label="네이버 화장실 지도">
     <div className="naver-map-canvas" ref={containerRef}/>
+    <button
+      className="map-center-search"
+      type="button"
+      disabled={!mapReady || searching}
+      onClick={() => {
+        const center = mapRef.current?.getCenter()
+        if (!center) return
+        onSearchHereRef.current({ latitude: center.lat(), longitude: center.lng() })
+      }}
+    >
+      {searching ? '이 지역 화장실 찾는 중…' : '현 지도에서 검색'}
+    </button>
+    {statusMessage && <div className="naver-map-status" role="status" aria-live="polite">{statusMessage}</div>}
     <div className="naver-map-legend" aria-label="지도 마커 범례">
       {hasAvailabilityState && <><span><i className="legend-dot is-open"/>이용 가능</span><span><i className="legend-dot is-closed"/>현재 운영 종료</span></>}
       {!hasAvailabilityState && <span><i className="legend-dot is-unknown"/>운영 정보 없음</span>}
       <small>점검 상태 정보는 제공되지 않습니다.</small>
     </div>
     {loading && <div className="map-loading" role="status">네이버 지도를 불러오고 있습니다.</div>}
-    {!loading && !hasRenderedTiles && <div className="naver-map-status" role="status">실제 지도 타일을 표시하지 못했습니다. 위치 미리보기를 확인해 주세요.</div>}
-    {hasRenderedTiles && selectedToilet && !selectedHasCoordinates && <div className="naver-map-status" role="status">선택한 화장실은 좌표 정보가 없어 지도 이동이 불가능합니다. 검색 목록에서 주소를 확인해 주세요.</div>}
-    {hasRenderedTiles && locatedCount === 0 && !currentLocation && !selectedToilet && <div className="naver-map-status" role="status">좌표가 있는 화장실이 없어 지도 마커를 표시할 수 없습니다. 검색 목록은 계속 이용할 수 있습니다.</div>}
-    {hasRenderedTiles && locatedCount > MAX_MAP_MARKERS && <div className="naver-map-status map-marker-limit" role="status">좌표가 있는 {locatedCount}곳 중 {MAX_MAP_MARKERS}곳의 마커를 표시합니다. 목록에서 선택한 화장실은 별도로 표시됩니다.</div>}
     {selectedId !== null && <span className="sr-only">선택한 화장실: {toilets.find((item) => item.id === selectedId)?.name ?? ''}</span>}
   </div>
 }

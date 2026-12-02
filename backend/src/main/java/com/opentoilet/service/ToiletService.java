@@ -17,12 +17,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ToiletService {
+
+    private static final Set<String> REGION_ALIASES = Set.of(
+            "서울", "부산", "대구", "인천", "광주", "대전", "울산", "세종",
+            "아산", "천안", "평택", "수원", "용인", "성남", "고양", "화성", "청주", "전주", "포항", "창원", "제주"
+    );
 
     private final ToiletRepository toiletRepository;
     private final ToiletReportRepository toiletReportRepository;
@@ -62,7 +68,19 @@ public class ToiletService {
             return List.of();
         }
 
-        List<Toilet> found = toiletRepository.searchByKeyword(keyword.trim());
+        String normalizedKeyword = keyword.trim();
+        String regionTerm = REGION_ALIASES.stream()
+                .filter(normalizedKeyword::contains)
+                .findFirst()
+                .orElse(normalizedKeyword);
+        List<Toilet> addressMatches = toiletRepository.searchByAddressKeyword(regionTerm);
+        // 주소에서 검색어가 확인되면 주소 일치 항목만 반환한다. 예: "아산"은
+        // 아산시 주소를 가진 시설만 남기고 이름/분류에만 "아산"이 있는 타 지역은 제외한다.
+        boolean regionKeyword = !regionTerm.equals(normalizedKeyword)
+                || normalizedKeyword.matches(".*(특별시|광역시|특별자치시|특별자치도|자치도|도|시|군|구|읍|면|동|리)$");
+        List<Toilet> found = !addressMatches.isEmpty()
+                ? addressMatches
+                : regionKeyword ? List.of() : toiletRepository.searchByKeyword(normalizedKeyword);
 
         return found.stream()
                 .map(toilet -> {

@@ -24,6 +24,7 @@ public class ToiletSummaryResponse {
     private Boolean hasDisabledToilet;
     private Boolean hasDiaperTable;
     private Boolean hasTissue;
+    private Boolean isUnisex;
     private HygieneStatus hygieneStatus;
 
     // Entity와 계산된 거리를 받아 DTO로 변환
@@ -42,6 +43,7 @@ public class ToiletSummaryResponse {
                 .hasDisabledToilet(toilet.getHasDisabledToilet())
                 .hasDiaperTable(toilet.getHasDiaperTable())
                 .hasTissue(toilet.getHasTissue())
+                .isUnisex(toilet.getIsUnisex())
                 .hygieneStatus(toilet.getHygieneStatus())
                 .build();
     }

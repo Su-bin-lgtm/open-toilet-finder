@@ -42,7 +42,8 @@ public class PublicRestroomSyncService {
               source_record_id,data_base_date,source_updated_at,source_payload,created_at,updated_at
             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PUBLIC_DATA',?,?,?,?,?,NOW(),NOW())
             ON DUPLICATE KEY UPDATE
-              name=VALUES(name), address=VALUES(address), latitude=VALUES(latitude), longitude=VALUES(longitude),
+              name=VALUES(name), address=VALUES(address),
+              latitude=COALESCE(VALUES(latitude), latitude), longitude=COALESCE(VALUES(longitude), longitude),
               lot_address=VALUES(lot_address), facility_type=VALUES(facility_type),
               opening_authority_code=VALUES(opening_authority_code), open_time_info=VALUES(open_time_info),
               is_open24h=VALUES(is_open24h), male_water_closet_count=VALUES(male_water_closet_count),
